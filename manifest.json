@@ -1,0 +1,9 @@
+{
+  "name": "이벤트 당첨 기록장",
+  "short_name": "당첨기록",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FDF6F3",
+  "theme_color": "#FBE3DC",
+  "lang": "ko"
+}

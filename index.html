@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>이벤트 당첨 기록장</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#FBE3DC">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="당첨기록">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<style>
+:root{
+  --main:#C46F66; --coral:#F4C2B8; --coral-deep:#E08E80; --mint:#BFE3D4; --mint-deep:#6FB59B;
+  --butter:#F8E2A6; --butter-deep:#C79A3A; --light:#FDF6F3; --band:#FFFAF7;
+  --green:#5FA872; --red:#D9867D; --ink:#4a4446; --grey:#a0969a; --line:#f1e3de;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  background:var(--light);color:var(--ink);-webkit-text-size-adjust:100%}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px 60px}
+header.top{background:#FBE3DC;color:#7a4540;padding:26px 20px;border-radius:0 0 18px 18px;margin-bottom:18px}
+header.top h1{margin:0;font-size:22px;letter-spacing:-.5px}
+header.top p{margin:6px 0 0;color:#9a6862;font-size:13.5px}
+.top-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}
+.tabs button{flex:1;min-width:110px;padding:12px 10px;border:none;border-radius:12px;background:#fff;
+  color:var(--main);font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06);transition:.15s}
+.tabs button.active{background:var(--coral);color:#6b2f28;box-shadow:0 3px 10px rgba(244,194,184,.6)}
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:16px}
+.card h2{margin:0 0 4px;font-size:17px;color:var(--main)}
+.card .sub{color:var(--grey);font-size:13px;margin:0 0 16px;line-height:1.6}
+.view{display:none}.view.active{display:block}
+.form-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.form-grid label{display:flex;flex-direction:column;font-size:12px;color:var(--grey);gap:4px}
+.form-grid label.wide{grid-column:span 2}
+.form-grid label.full{grid-column:1 / -1}
+input,select,textarea{font-family:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--line);
+  border-radius:9px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--coral-deep)}
+.btn{border:none;border-radius:10px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;background:var(--butter);color:#4a3510}
+.btn.primary{background:var(--coral-deep);color:#fff}
+.btn.primary.editing{background:var(--butter-deep)}
+.btn.ghost{background:var(--light);color:var(--main)}
+.btn.sm{padding:6px 10px;font-size:12.5px}
+.row-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.filters select,.filters input{width:auto;flex:1;min-width:120px;padding:7px 9px;font-size:13px}
+.tablewrap{overflow-x:auto;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:760px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{background:var(--coral);color:#6b2f28;font-weight:700;position:sticky;top:0}
+tbody tr:nth-child(even){background:var(--band)}
+td.amt{text-align:right;font-variant-numeric:tabular-nums}
+td.memo{max-width:180px;overflow:hidden;text-overflow:ellipsis;color:var(--grey)}
+.recv{width:140px;padding:5px 7px;font-size:12.5px;border:1px dashed var(--butter-deep);border-radius:7px;background:#fffdf7}
+.recv.filled{border-style:solid;border-color:var(--line);background:#fff}
+.tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;background:#eee;color:#555}
+.tag.현금{background:#eaf5ea;color:#2E7D32}
+.tag.포인트{background:#e7f0fb;color:#2c5170}
+.tag.기프티콘{background:#fde8ee;color:#b3315a}
+.tag.상품{background:#fbeede;color:#b06e1e}
+.tag.체험{background:#f3e9f7;color:#7a3d95}
+.pill{padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.pill.done{background:#e3f1e4;color:var(--green)}
+.pill.wait{background:#fbf0dd;color:#b06e1e}
+.pill.lose{background:#eee;color:#888}
+.pill.soon{background:#fde8ee;color:#b3315a}
+.icon{cursor:pointer;font-weight:700;border:none;background:none;font-size:15px;margin-right:6px}
+.icon.edit{color:var(--mint-deep)}.icon.del{color:var(--red);font-size:14px}
+.empty{text-align:center;color:var(--grey);padding:30px 10px;font-size:14px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:6px}
+.stat{background:var(--band);border-radius:12px;padding:14px;border:1px solid var(--line)}
+.stat .k{font-size:12px;color:var(--grey)}
+.stat .v{font-size:20px;font-weight:800;color:var(--main);margin-top:3px;font-variant-numeric:tabular-nums}
+.bar-row{display:flex;align-items:center;gap:10px;margin:9px 0}
+.bar-row .name{width:82px;font-size:13px;font-weight:700}
+.bar-track{flex:1;background:var(--light);border-radius:8px;height:20px;overflow:hidden}
+.bar-fill{display:block;height:100%;min-width:2px;background:var(--coral-deep);border-radius:8px}
+.bar-row .val{width:120px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.mtable{min-width:0;font-size:13px}
+.mtable th,.mtable td{text-align:center}
+.trend svg{width:100%;height:150px;display:block}
+.hint{font-size:12px;color:var(--grey);margin-top:6px}
+.foot{color:var(--grey);font-size:12px;text-align:center;margin-top:18px;line-height:1.7}
+.foot a{color:var(--main);font-weight:700;text-decoration:none;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#4a4446;color:#fff;
+  padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+.toast.show{opacity:.95}
+@media(max-width:680px){
+  .form-grid{grid-template-columns:1fr 1fr}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  header.top h1{font-size:19px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="top-row">
+    <div>
+      <h1>🎁 이벤트 당첨 기록장</h1>
+      <p>응모한 이벤트는 놓치지 않고, 당첨된 경품은 차곡차곡 모아요.</p>
+    </div>
+    <button class="btn sm" id="backupBtn">💾 백업 / 복원</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <button data-tab="wins" class="active">당첨 기록</button>
+  <button data-tab="entries">응모 중</button>
+  <button data-tab="summary">요약</button>
+</div>
+
+<!-- ===== 당첨 기록 ===== -->
+<section id="wins" class="view active">
+  <div class="card">
+    <h2 id="winFormTitle">당첨 추가</h2>
+    <p class="sub">당첨 내용을 적어두고, 경품을 실제로 받은 날 아래 목록의 <b>수령일</b>을 입력하면 자동으로 '수령 완료'가 돼요.</p>
+    <div class="form-grid">
+      <label>당첨일<input type="date" id="w_date"></label>
+      <label class="wide">이벤트명<input id="w_name" placeholder="예: OO카페 신메뉴 출시 댓글 이벤트"></label>
+      <label>주최/브랜드<input id="w_host" placeholder="예: 스타벅스"></label>
+      <label>응모 경로
+        <select id="w_ch"><option>인스타그램</option><option>블로그</option><option>유튜브</option><option>앱</option><option>홈페이지</option><option>카페/커뮤니티</option><option>오프라인</option><option>기타</option></select>
+      </label>
+      <label>경품 종류
+        <select id="w_type"><option>현금</option><option>포인트</option><option>기프티콘</option><option>상품</option><option>체험</option></select>
+      </label>
+      <label class="wide">경품 내용<input id="w_prize" placeholder="예: 아메리카노 기프티콘 2잔"></label>
+      <label>금액/가치(원)<input type="number" id="w_amt" inputmode="numeric" placeholder="9000"></label>
+      <label>제세공과금(원)<input type="number" id="w_tax" inputmode="numeric" placeholder="없으면 비워두기"></label>
+      <label>수령 예정일<input type="date" id="w_expect"></label>
+      <label>유효기간<input type="date" id="w_valid"></label>
+      <label class="full">메모<input id="w_memo" placeholder="예: 배송지 입력 완료, 개인정보 회신 필요 등"></label>
+    </div>
+    <div class="row-actions">
+      <button class="btn primary" id="w_add">+ 추가하기</button>
+      <button class="btn ghost sm" id="w_cancel" style="display:none">수정 취소</button>
+      <button class="btn ghost sm" id="w_csv">CSV 내보내기</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>당첨 목록 <span id="w_cnt" style="color:var(--grey);font-weight:400;font-size:13px"></span></h2>
+    <div class="filters">
+      <select id="f_month"><option value="">전체 기간</option></select>
+      <select id="f_type"><option value="">전체 종류</option><option>현금</option><option>포인트</option><option>기프티콘</option><option>상품</option><option>체험</option></select>
+      <select id="f_state"><option value="">전체 상태</option><option value="wait">수령 대기</option><option value="done">수령 완료</option></select>
+      <input id="f_q" placeholder="🔍 이벤트명·주최 검색">
+    </div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>당첨일</th><th>종류</th><th>이벤트명</th><th>주최</th><th>경로</th><th>경품</th>
+          <th>금액/가치</th><th>수령예정</th><th>수령일</th><th>상태</th><th>메모</th><th></th>
+        </tr></thead>
+        <tbody id="w_body"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="w_empty">아직 당첨 기록이 없어요. 위에서 첫 당첨을 추가해보세요! 🍀</div>
+  </div>
+</section>
+
+<!-- ===== 응모 중 ===== -->
+<section id="entries" class="view">
+  <div class="card">
+    <h2 id="e_formTitle">응모한 이벤트 추가</h2>
+    <p class="sub">응모해 둔 이벤트와 발표일을 적어두세요. 당첨되면 <b>🎉 당첨</b>을 눌러 당첨 기록으로 옮기고, 떨어지면 <b>미당첨</b>으로 표시해요.</p>
+    <div class="form-grid">
+      <label>응모일<input type="date" id="e_date"></label>
+      <label class="wide">이벤트명<input id="e_name" placeholder="예: OO브랜드 리그램 이벤트"></label>
+      <label>주최/브랜드<input id="e_host"></label>
+      <label>응모 경로
+        <select id="e_ch"><option>인스타그램</option><option>블로그</option><option>유튜브</option><option>앱</option><option>홈페이지</option><option>카페/커뮤니티</option><option>오프라인</option><option>기타</option></select>
+      </label>
+      <label>발표일<input type="date" id="e_ann"></label>
+      <label class="wide">경품<input id="e_prize" placeholder="예: 에어팟 1명, 커피 50명"></label>
+      <label class="full">링크/메모<input id="e_memo" placeholder="이벤트 게시물 주소 등"></label>
+    </div>
+    <div class="row-actions">
+      <button class="btn primary" id="e_add">+ 추가하기</button>
+      <button class="btn ghost sm" id="e_cancel" style="display:none">수정 취소</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>응모 목록 <span id="e_cnt" style="color:var(--grey);font-weight:400;font-size:13px"></span></h2>
+    <label style="font-size:12.5px;color:var(--grey);display:inline-flex;gap:6px;align-items:center;margin:6px 0">
+      <input type="checkbox" id="e_showAll" style="width:auto"> 결과 나온 이벤트도 보기
+    </label>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>발표일</th><th>상태</th><th>이벤트명</th><th>주최</th><th>경로</th><th>경품</th><th>응모일</th><th>메모</th><th></th></tr></thead>
+        <tbody id="e_body"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="e_empty">응모 중인 이벤트가 없어요.</div>
+  </div>
+</section>
+
+<!-- ===== 요약 ===== -->
+<section id="summary" class="view">
+  <div class="card">
+    <h2>전체 요약</h2>
+    <p class="sub">지금까지 당첨된 경품을 한눈에. 금액은 경품 가치 기준이고, 실수령은 제세공과금을 뺀 금액이에요.</p>
+    <div class="stat-grid">
+      <div class="stat"><div class="k">누적 당첨 가치</div><div class="v" id="s_total">0원</div></div>
+      <div class="stat"><div class="k">실수령 (공과금 제외)</div><div class="v" id="s_net">0원</div></div>
+      <div class="stat"><div class="k">수령 대기</div><div class="v" id="s_wait">0원</div></div>
+      <div class="stat"><div class="k">당첨 / 응모 결과</div><div class="v" id="s_rate">0건</div></div>
+    </div>
+    <p class="hint" id="s_rateHint"></p>
+  </div>
+  <div class="card">
+    <h2>경품 종류별</h2>
+    <div id="typeBars"></div>
+  </div>
+  <div class="card">
+    <h2>응모 경로별</h2>
+    <div id="chBars"></div>
+  </div>
+  <div class="card">
+    <h2>월별 당첨</h2>
+    <div class="trend" id="trend"></div>
+    <div class="tablewrap">
+      <table class="mtable"><thead><tr><th>월</th><th>당첨 가치</th><th>건수</th></tr></thead><tbody id="m_body"></tbody></table>
+    </div>
+    <div class="empty" id="m_empty">기록이 쌓이면 월별로 자동 정리돼요.</div>
+  </div>
+</section>
+
+<p class="foot">
+  🔒 기록은 이 기기의 브라우저에만 저장돼요. 다른 기기로 옮기거나 브라우저 데이터를 지우기 전에는 <a id="backupLink">백업</a>해 두세요.
+</p>
+</div>
+
+<input type="file" id="restoreFile" accept="application/json" style="display:none">
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'eventWinsData_v1';
+const $ = id => document.getElementById(id);
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const won = n => (Number(n)||0).toLocaleString('ko-KR') + '원';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+let db = load();
+function load(){
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.wins)) return {wins:d.wins, entries:d.entries||[]}; } catch(e){}
+  return {wins:[], entries:[]};
+}
+function save(msg){ localStorage.setItem(KEY, JSON.stringify(db)); renderAll(); if(msg) toast(msg); }
+function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1800); }
+
+/* tabs */
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('active', x===b));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id===b.dataset.tab));
+});
+
+/* ===== 당첨 ===== */
+const wFields = ['date','name','host','ch','type','prize','amt','tax','expect','valid','memo'];
+let wEditing = null, fromEntry = null;
+function resetWinForm(){
+  wFields.forEach(f => { const el=$('w_'+f); if(el.tagName==='SELECT') el.selectedIndex=0; else el.value=''; });
+  $('w_date').value = today();
+  wEditing = null; fromEntry = null;
+  $('w_add').textContent = '+ 추가하기'; $('w_add').classList.remove('editing');
+  $('w_cancel').style.display='none'; $('winFormTitle').textContent='당첨 추가';
+}
+$('w_add').onclick = () => {
+  const r = {}; wFields.forEach(f => r[f] = $('w_'+f).value.trim());
+  if (!r.name) { toast('이벤트명을 적어주세요'); $('w_name').focus(); return; }
+  r.amt = Number(r.amt)||0; r.tax = Number(r.tax)||0;
+  if (wEditing) {
+    const o = db.wins.find(x => x.id===wEditing); Object.assign(o, r);
+    resetWinForm(); save('수정했어요');
+  } else {
+    r.id = uid(); r.recv = '';
+    db.wins.push(r);
+    if (fromEntry) { const e = db.entries.find(x=>x.id===fromEntry); if(e){ e.result='win'; e.winId=r.id; } }
+    resetWinForm(); save('당첨 기록을 추가했어요 🎉');
+  }
+};
+$('w_cancel').onclick = resetWinForm;
+function editWin(id){
+  const r = db.wins.find(x=>x.id===id); if(!r) return;
+  wFields.forEach(f => $('w_'+f).value = r[f] ?? '');
+  wEditing = id; $('w_add').textContent='수정 저장'; $('w_add').classList.add('editing');
+  $('w_cancel').style.display=''; $('winFormTitle').textContent='당첨 수정';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function delWin(id){
+  if(!confirm('이 당첨 기록을 지울까요?')) return;
+  db.wins = db.wins.filter(x=>x.id!==id);
+  db.entries.forEach(e => { if(e.winId===id){ e.result=''; delete e.winId; } });
+  save('지웠어요');
+}
+function setRecv(id, v){ const r=db.wins.find(x=>x.id===id); r.recv=v; save(v?'수령 완료로 바꿨어요':'수령 대기로 바꿨어요'); }
+
+function renderWins(){
+  const fm=$('f_month').value, ft=$('f_type').value, fs=$('f_state').value, q=$('f_q').value.trim().toLowerCase();
+  const months = [...new Set(db.wins.map(r=>(r.date||'').slice(0,7)).filter(Boolean))].sort().reverse();
+  $('f_month').innerHTML = '<option value="">전체 기간</option>' + months.map(m=>`<option ${m===fm?'selected':''}>${m}</option>`).join('');
+  let rows = db.wins.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  rows = rows.filter(r => (!fm || (r.date||'').startsWith(fm)) && (!ft || r.type===ft)
+    && (!fs || (fs==='done') === !!r.recv)
+    && (!q || (r.name+' '+r.host+' '+r.prize).toLowerCase().includes(q)));
+  $('w_cnt').textContent = `(${rows.length}건 · ${won(rows.reduce((s,r)=>s+r.amt,0))})`;
+  $('w_body').innerHTML = rows.map(r => `<tr>
+    <td>${esc(r.date)}</td><td><span class="tag ${esc(r.type)}">${esc(r.type)}</span></td>
+    <td>${esc(r.name)}</td><td>${esc(r.host)}</td><td>${esc(r.ch)}</td><td>${esc(r.prize)}</td>
+    <td class="amt">${won(r.amt)}${r.tax?`<br><small style="color:var(--grey)">공과금 ${won(r.tax)}</small>`:''}</td>
+    <td>${esc(r.expect)}</td>
+    <td><input type="date" class="recv ${r.recv?'filled':''}" value="${esc(r.recv)}" onchange="setRecv('${r.id}',this.value)"></td>
+    <td>${r.recv?'<span class="pill done">수령 완료</span>':'<span class="pill wait">대기</span>'}${validBadge(r)}</td>
+    <td class="memo" title="${esc(r.memo)}">${esc(r.memo)}</td>
+    <td><button class="icon edit" onclick="editWin('${r.id}')">✎</button><button class="icon del" onclick="delWin('${r.id}')">✕</button></td>
+  </tr>`).join('');
+  $('w_empty').style.display = rows.length ? 'none' : '';
+  if (!db.wins.length) $('w_empty').textContent = '아직 당첨 기록이 없어요. 위에서 첫 당첨을 추가해보세요! 🍀';
+  else if (!rows.length) $('w_empty').textContent = '조건에 맞는 기록이 없어요.';
+}
+function validBadge(r){
+  if(!r.valid) return '';
+  const days = Math.round((new Date(r.valid) - new Date(today()))/864e5);
+  if (days < 0) return ' <span class="pill lose">기한 지남</span>';
+  if (days <= 7) return ` <span class="pill soon">D-${days}</span>`;
+  return '';
+}
+['f_month','f_type','f_state'].forEach(id => $(id).onchange = renderWins);
+$('f_q').oninput = renderWins;
+
+$('w_csv').onclick = () => {
+  const head = ['당첨일','이벤트명','주최','응모경로','경품종류','경품내용','금액/가치','제세공과금','수령예정일','수령일','상태','유효기간','메모'];
+  const lines = [head].concat(db.wins.map(r => [r.date,r.name,r.host,r.ch,r.type,r.prize,r.amt,r.tax,r.expect,r.recv,r.recv?'수령완료':'대기',r.valid,r.memo]));
+  const csv = '﻿' + lines.map(l => l.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  download(csv, `이벤트당첨_${today()}.csv`, 'text/csv');
+};
+
+/* ===== 응모 ===== */
+const eFields = ['date','name','host','ch','ann','prize','memo'];
+let eEditing = null;
+function resetEntryForm(){
+  eFields.forEach(f => { const el=$('e_'+f); if(el.tagName==='SELECT') el.selectedIndex=0; else el.value=''; });
+  $('e_date').value = today(); eEditing=null;
+  $('e_add').textContent='+ 추가하기'; $('e_add').classList.remove('editing');
+  $('e_cancel').style.display='none'; $('e_formTitle').textContent='응모한 이벤트 추가';
+}
+$('e_add').onclick = () => {
+  const r = {}; eFields.forEach(f => r[f] = $('e_'+f).value.trim());
+  if (!r.name) { toast('이벤트명을 적어주세요'); $('e_name').focus(); return; }
+  if (eEditing) { Object.assign(db.entries.find(x=>x.id===eEditing), r); resetEntryForm(); save('수정했어요'); }
+  else { r.id=uid(); r.result=''; db.entries.push(r); resetEntryForm(); save('응모 목록에 추가했어요'); }
+};
+$('e_cancel').onclick = resetEntryForm;
+$('e_showAll').onchange = renderEntries;
+function editEntry(id){
+  const r=db.entries.find(x=>x.id===id); eFields.forEach(f => $('e_'+f).value = r[f] ?? '');
+  eEditing=id; $('e_add').textContent='수정 저장'; $('e_add').classList.add('editing');
+  $('e_cancel').style.display=''; $('e_formTitle').textContent='응모 수정';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function delEntry(id){ if(!confirm('이 응모 기록을 지울까요?')) return; db.entries=db.entries.filter(x=>x.id!==id); save('지웠어요'); }
+function loseEntry(id){ const e=db.entries.find(x=>x.id===id); e.result = e.result==='lose' ? '' : 'lose'; save(e.result?'미당첨으로 표시했어요':'다시 응모 중으로 돌렸어요'); }
+function winEntry(id){
+  const e=db.entries.find(x=>x.id===id);
+  resetWinForm(); fromEntry=id;
+  $('w_date').value=today(); $('w_name').value=e.name; $('w_host').value=e.host; $('w_ch').value=e.ch;
+  $('w_prize').value=e.prize; $('w_memo').value=e.memo;
+  document.querySelector('.tabs button[data-tab=wins]').click();
+  $('winFormTitle').textContent='당첨 추가 (응모 목록에서 가져옴)';
+  window.scrollTo({top:0,behavior:'smooth'}); $('w_amt').focus();
+  toast('경품 종류와 금액만 채우고 추가하기를 눌러주세요');
+}
+function renderEntries(){
+  const all = $('e_showAll').checked;
+  const t = today();
+  let rows = db.entries.filter(e => all || !e.result).sort((a,b)=>(a.ann||'9999').localeCompare(b.ann||'9999'));
+  const pending = db.entries.filter(e=>!e.result).length;
+  $('e_cnt').textContent = `(응모 중 ${pending}건)`;
+  $('e_body').innerHTML = rows.map(e => {
+    let st;
+    if (e.result==='win') st='<span class="pill done">당첨</span>';
+    else if (e.result==='lose') st='<span class="pill lose">미당첨</span>';
+    else if (e.ann && e.ann < t) st='<span class="pill soon">발표 지남</span>';
+    else if (e.ann === t) st='<span class="pill soon">오늘 발표</span>';
+    else st='<span class="pill wait">응모 중</span>';
+    const memo = /^https?:\/\//.test(e.memo||'') ? `<a href="${esc(e.memo)}" target="_blank" rel="noopener">링크</a>` : esc(e.memo);
+    const acts = e.result==='win' ? '' : `<button class="btn sm" onclick="winEntry('${e.id}')">🎉 당첨</button> <button class="btn ghost sm" onclick="loseEntry('${e.id}')">${e.result==='lose'?'되돌리기':'미당첨'}</button> `;
+    return `<tr><td>${esc(e.ann)}</td><td>${st}</td><td>${esc(e.name)}</td><td>${esc(e.host)}</td><td>${esc(e.ch)}</td><td>${esc(e.prize)}</td><td>${esc(e.date)}</td><td class="memo">${memo}</td>
+      <td>${acts}<button class="icon edit" onclick="editEntry('${e.id}')">✎</button><button class="icon del" onclick="delEntry('${e.id}')">✕</button></td></tr>`;
+  }).join('');
+  $('e_empty').style.display = rows.length ? 'none' : '';
+}
+
+/* ===== 요약 ===== */
+function bars(el, groups){
+  const ent = Object.entries(groups).sort((a,b)=>b[1].v-a[1].v);
+  const max = Math.max(1, ...ent.map(e=>e[1].v));
+  $(el).innerHTML = ent.length ? ent.map(([k,g]) => `<div class="bar-row"><span class="name">${esc(k)}</span>
+    <span class="bar-track"><span class="bar-fill" style="width:${g.v/max*100}%"></span></span>
+    <span class="val">${won(g.v)} · ${g.n}건</span></div>`).join('') : '<div class="empty">아직 기록이 없어요.</div>';
+}
+function renderSummary(){
+  const w = db.wins;
+  const total = w.reduce((s,r)=>s+r.amt,0), tax = w.reduce((s,r)=>s+r.tax,0);
+  $('s_total').textContent = won(total);
+  $('s_net').textContent = won(total - tax);
+  $('s_wait').textContent = won(w.filter(r=>!r.recv).reduce((s,r)=>s+r.amt,0));
+  const decided = db.entries.filter(e=>e.result), wonN = decided.filter(e=>e.result==='win').length;
+  $('s_rate').textContent = decided.length ? `${wonN} / ${decided.length}` : `${w.length}건`;
+  $('s_rateHint').textContent = decided.length ? `응모 목록 기준 당첨률 ${Math.round(wonN/decided.length*100)}% · 전체 당첨 ${w.length}건` : '응모 목록에서 당첨/미당첨을 표시하면 당첨률도 계산해 드려요.';
+  const g = key => w.reduce((o,r)=>{ const k=r[key]||'기타'; (o[k] ||= {v:0,n:0}); o[k].v+=r.amt; o[k].n++; return o; }, {});
+  bars('typeBars', g('type')); bars('chBars', g('ch'));
+  const m = w.reduce((o,r)=>{ const k=(r.date||'').slice(0,7)||'날짜없음'; (o[k] ||= {v:0,n:0}); o[k].v+=r.amt; o[k].n++; return o; }, {});
+  const keys = Object.keys(m).sort();
+  $('m_body').innerHTML = keys.slice().reverse().map(k=>`<tr><td>${k}</td><td>${won(m[k].v)}</td><td>${m[k].n}건</td></tr>`).join('');
+  $('m_empty').style.display = keys.length ? 'none' : '';
+  const last = keys.filter(k=>k!=='날짜없음').slice(-12);
+  if (!last.length) { $('trend').innerHTML=''; return; }
+  const W=600,H=150,pad=24,max=Math.max(1,...last.map(k=>m[k].v)), bw=Math.min((W-pad*2)/last.length,70), off=(W-bw*last.length)/2;
+  $('trend').innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${last.map((k,i)=>{
+    const h=(m[k].v/max)*(H-pad*2), x=off+i*bw+bw*.18, y=H-pad-h;
+    return `<rect x="${x}" y="${y}" width="${bw*.64}" height="${h}" rx="4" fill="#E08E80"><title>${k}: ${won(m[k].v)}</title></rect>
+      <text x="${x+bw*.32}" y="${H-8}" font-size="10" text-anchor="middle" fill="#a0969a">${k.slice(2).replace('-','.')}</text>`;
+  }).join('')}</svg>`;
+}
+
+/* ===== 백업 ===== */
+function download(text, name, type){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function backupMenu(){
+  if (confirm('지금 기록을 백업 파일로 저장할까요?\n\n[확인] 백업 파일 저장\n[취소] 백업 파일에서 복원하기')) {
+    download(JSON.stringify(db,null,1), `이벤트당첨_백업_${today()}.json`, 'application/json'); toast('백업 파일을 저장했어요');
+  } else $('restoreFile').click();
+}
+$('backupBtn').onclick = backupMenu; $('backupLink').onclick = backupMenu;
+$('restoreFile').onchange = async ev => {
+  const f = ev.target.files[0]; if(!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.wins)) throw 0;
+    if (!confirm(`백업 파일의 당첨 ${d.wins.length}건, 응모 ${(d.entries||[]).length}건으로 지금 기록을 바꿀까요?`)) return;
+    db = {wins:d.wins, entries:d.entries||[]}; save('복원했어요');
+  } catch(e){ alert('올바른 백업 파일이 아니에요.'); }
+  ev.target.value='';
+};
+
+function renderAll(){ renderWins(); renderEntries(); renderSummary(); }
+resetWinForm(); resetEntryForm(); renderAll();
+</script>
+</body>
+</html>
